@@ -12,7 +12,7 @@
 
 ## Important implementation notes
 
-- SQLite storage is currently local-file based via `simasu.db`.
+- SQLite uses `SQLITE_PATH` and defaults to `simasu.db`.
 - Startup calls `sequelize.sync()` automatically.
-- `utils/seeder.js` ensures a demo admin exists on first run.
+- `utils/seeder.js` creates a demo admin when `SEED_ADMIN_ENABLED=true` and the configured email does not exist.
 - Swagger is mounted directly from application code instead of a separate docs service.

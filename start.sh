@@ -1,16 +1,7 @@
-#!/bin/bash
+#!/bin/sh
+set -eu
 
+: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY for Express}"
 mkdir -p /data/uploads
 
-rm -rf /app/uploads
-ln -s /data/uploads /app/uploads
-
-if [ ! -f /data/simasu.db ]; then
-    touch /data/simasu.db
-fi
-
-rm -f /app/simasu.db
-ln -s /data/simasu.db /app/simasu.db
-
-echo "Menjalankan server..."
-node server.js
+exec "$@"

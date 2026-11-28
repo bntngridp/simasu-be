@@ -1,6 +1,5 @@
 const bcrypt = require("bcrypt");
-const dayjs = require("dayjs");
-const { User, Event, Room, Announcement, sequelize } = require("../models");
+const { User, sequelize } = require("../models");
 
 async function ensureBookingQuantityColumn() {
   const [cols] = await sequelize.query("PRAGMA table_info(booking);");
@@ -13,19 +12,32 @@ async function ensureBookingQuantityColumn() {
 
 async function runSeed() {
   await ensureBookingQuantityColumn();
-  const adminEmail = "admin@gmail.com";
-  const existingAdmin = await User.findOne({ where: { email: adminEmail } });
-  if (!existingAdmin) {
-    console.log("Seeding Admin...");
-    const hashed = await bcrypt.hash("admin123", 10);
-    await User.create({
-      email: adminEmail,
-      password: hashed,
-      name: "Super Admin",
-      role: "admin",
-      phone: "0000000000",
-    });
+
+  if (process.env.SEED_ADMIN_ENABLED !== "true") {
+    return;
   }
+
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email) {
+    throw new Error("SEED_ADMIN_EMAIL is required to create the initial admin.");
+  }
+
+  const existingAdmin = await User.findOne({ where: { email } });
+  if (existingAdmin) {
+    return;
+  }
+
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (!password || password.length < 12 || Buffer.byteLength(password) > 72) {
+    throw new Error("SEED_ADMIN_PASSWORD must have at least 12 characters and at most 72 bytes.");
+  }
+
+  await User.create({
+    email,
+    password: await bcrypt.hash(password, 10),
+    name: "Super Admin",
+    role: "admin",
+  });
 }
 
 module.exports = { runSeed };
