@@ -96,12 +96,7 @@ http://localhost:5001/apispec_1.json
 
 ## Demo seed behavior
 
-On first startup, the seeder creates a local demo admin account if it does not already exist:
-
-- email: `admin@gmail.com`
-- password: `admin123`
-
-For any non-demo use, change this immediately and avoid exposing the app publicly without additional hardening.
+To create a local demo admin, set `SEED_ADMIN_ENABLED=true` in `.env` and fill in `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. The password must have at least 12 characters and at most 72 bytes. The startup seeder creates the admin if the email does not exist. After the first successful login, set `SEED_ADMIN_ENABLED=false` and clear `SEED_ADMIN_PASSWORD`.
 
 ## Documentation
 
@@ -120,9 +115,8 @@ This public repository intentionally excludes:
 
 ## Scope and limitations
 
-- default storage is local SQLite via `simasu.db`
-- database path is currently hardcoded in `config/database.js`
-- `sequelize.sync()` and seeding run automatically during startup
+- SQLite defaults to `simasu.db`. Set `SQLITE_PATH` to use a different file.
+- `sequelize.sync()` runs at startup. Demo admin creation requires `SEED_ADMIN_ENABLED=true`.
 - there is currently no automated test suite beyond install/syntax CI validation
 - suitable for learning, demos, coursework, and small-scale API prototyping
 

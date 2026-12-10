@@ -1,25 +1,27 @@
-FROM node:18-slim
-
-RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
-
+FROM node:22-bookworm-slim AS dependencies
 WORKDIR /app
 
-COPY package*.json ./
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends g++ make python3 \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN npm install --production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts \
+    && npm_config_nodedir=/usr/local npm rebuild sqlite3 bcrypt
 
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    SQLITE_PATH=/data/simasu.db
+
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
+COPY --chmod=0755 start.sh /usr/local/bin/start-simasu-be
+RUN install -d -o node -g node /data /data/uploads \
+    && ln -s /data/uploads /app/uploads
 
-RUN mkdir -p /data/uploads \
-    && chown -R 1000:1000 /data \
-    && chown -R 1000:1000 /app
-
-COPY start.sh /app/start.sh
-RUN chmod +x /app/start.sh
-
-USER 1000
-
-ENV PORT=7860
-EXPOSE 7860
-
-CMD ["./start.sh"]
+USER node
+EXPOSE 5001
+ENTRYPOINT ["/usr/local/bin/start-simasu-be"]
+CMD ["node", "server.js"]

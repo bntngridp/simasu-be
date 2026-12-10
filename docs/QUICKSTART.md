@@ -37,9 +37,4 @@ npm start
 
 ## Seeded local admin
 
-On first start, the project seeds a demo admin account:
-
-- email: `admin@gmail.com`
-- password: `admin123`
-
-Change or remove this for any environment beyond local demo/testing.
+Before the first start, set `SEED_ADMIN_ENABLED=true` in `.env` and fill in `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` if you need a local demo admin. The password must have at least 12 characters and at most 72 bytes. After the first successful login, set `SEED_ADMIN_ENABLED=false` and clear `SEED_ADMIN_PASSWORD`.

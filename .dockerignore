@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+!.env.example
+.npmrc
+node_modules
+uploads
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+coverage
