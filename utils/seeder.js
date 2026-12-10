@@ -1,12 +1,17 @@
+const { DataTypes } = require("sequelize");
 const bcrypt = require("bcrypt");
 const { User, sequelize } = require("../models");
 
 async function ensureBookingQuantityColumn() {
-  const [cols] = await sequelize.query("PRAGMA table_info(booking);");
-  const hasQuantity = Array.isArray(cols) && cols.some((c) => c.name === "quantity");
-  if (!hasQuantity) {
+  const queryInterface = sequelize.getQueryInterface();
+  const columns = await queryInterface.describeTable("booking");
+  if (!Object.hasOwn(columns, "quantity")) {
     console.log("Migrasi: Menambahkan kolom quantity...");
-    await sequelize.query("ALTER TABLE booking ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1;");
+    await queryInterface.addColumn("booking", "quantity", {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+    });
   }
 }
 

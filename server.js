@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const { setTimeout: sleep } = require("node:timers/promises");
 const swaggerUi = require("swagger-ui-express");
 
 const sequelize = require("./config/database");
@@ -34,12 +35,31 @@ app.use("/docs", noCache, swaggerUi.serve, swaggerUi.setup(swaggerSpec, { custom
 const PORT = process.env.PORT || 5001;
 const HOST = process.env.HOST || "0.0.0.0";
 
-sequelize.sync().then(async () => {
-  await seeder.runSeed();
-  app.listen(PORT, HOST, () => {
-    console.log(`Server running on http://${HOST}:${PORT}`);
-    console.log(`Docs: http://${HOST}:${PORT}/docs`);
+async function initDatabase(maxAttempts = 10, delayMs = 2000) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await sequelize.authenticate();
+      await sequelize.sync();
+      await seeder.runSeed();
+      return;
+    } catch (err) {
+      if (attempt === maxAttempts) {
+        throw err;
+      }
+      console.warn(`DB belum siap (percobaan ${attempt}/${maxAttempts}), mencoba lagi dalam ${delayMs}ms...`);
+      await sleep(delayMs);
+    }
+  }
+}
+
+initDatabase()
+  .then(() => {
+    app.listen(PORT, HOST, () => {
+      console.log(`Server running on http://${HOST}:${PORT}`);
+      console.log(`Docs: http://${HOST}:${PORT}/docs`);
+    });
+  })
+  .catch((err) => {
+    console.error("Gagal init DB:", err);
+    process.exit(1);
   });
-}).catch((err) => {
-  console.error("Gagal init DB:", err);
-});
